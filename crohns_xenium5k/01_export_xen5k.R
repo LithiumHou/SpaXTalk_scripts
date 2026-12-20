@@ -10,7 +10,7 @@ if (!file.exists(RDS)) stop("RDS not found: ", RDS, "; see docs/run_local.md for
 for (path in c("data/CellChat_human.rda", "data/KEGG_PPR_human.rda")) {
   if (!file.exists(path)) stop("Required human prior database not found: ", path, "; copy it from this repository")
 }
-# 先验库（人库；输入契约文件名用中性名 LRDB.tsv/RTDB.tsv，物种由内容决定）
+# Prior databases (human). Files use the neutral names LRDB.tsv/RTDB.tsv; the species is set by their content.
 DBH <- NULL
 if (file.exists("data/CellChat_human.rda")) {
   e <- new.env(); load("data/CellChat_human.rda", envir = e)
@@ -22,7 +22,7 @@ x <- readRDS(RDS)
 a <- x[["XENIUM"]]
 cnt_layers <- names(a@layers)[startsWith(names(a@layers), "counts.")]
 md <- x@meta.data
-# LogMap: cells x layers logical -> 每层对应的全局细胞（按序）
+# LogMap: cells x layers logical -> the global cells of each layer, in order
 m <- as.matrix(slot(a@cells, ".Data"))
 bymcell <- (nrow(m) == nrow(md))
 cat("[", format(Sys.time()), "] LogMap:", paste(dim(m), collapse="x"), " bycell:", bymcell,
@@ -30,7 +30,7 @@ cat("[", format(Sys.time()), "] LogMap:", paste(dim(m), collapse="x"), " bycell:
 cells_of <- list()
 for (i in seq_along(cnt_layers)) {
   k <- cnt_layers[i]
-  # 列名可能带或不带 counts. 前缀：按名匹配，失败退回位置
+  # Column names may or may not carry the 'counts.' prefix: match by name, fall back to position
   mc <- if (bymcell) colnames(m) else rownames(m)
   hit <- which(mc == k)
   if (length(hit) != 1) hit <- which(mc == sub("^counts\\.", "", k))
@@ -52,9 +52,9 @@ for (k in cnt_layers) {
   ct <- as.character(md[mi, "CellAnnotation.Level0"])
   ct[is.na(ct)] <- "Unknown"
   od <- file.path(OUT, L); dir.create(od, showWarnings = FALSE, recursive = TRUE)
-  # 坐标：Xenium 微米 -> /10 = 10um 单位（与 Part2 管线一致）
+  # Coordinates: Xenium microns / 10 = 10 um units (as in the earlier pipeline)
   xy <- xy / 10
-  # 组成域（与 export_xen.R 同一方法）
+  # Composition domains (same method as export_xen.R)
   lv <- sort(unique(ct))
   nn <- get.knn(xy / 1, k = 9)$nn.index
   n <- length(cn)
